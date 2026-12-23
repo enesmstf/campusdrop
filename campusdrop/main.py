@@ -117,7 +117,7 @@ def lock_wallets(cur, user_ids, use_locking=True):
 def process_bid_event(event: dict, use_locking: bool = True):
     """FIFO kuyruktan çekilen tek bir teklif / satın alma olayını ACID transaction ile işler.
     use_locking=False yalnızca yük testinde kilidin etkisini göstermek içindir."""
-    ticket_id = event.get('Ticket ID')
+    ticket_id = event.get('ticket_id')
     try:
         auction_id = int(event['auction_id'])
         user_id = int(event['user_id'])
@@ -701,14 +701,14 @@ async def place_bid(request: Request, auction_id: int = Form(...), bid_amount: s
         return JSONResponse({"status": "ERROR", "message": str(exc)}, status_code=400)
 
     ticket_id = str(uuid.uuid4())
-    event = {'Ticket ID': ticket_id, 'auction_id': auction_id, 'user_id': user_id, 'bid_amount': str(amount)}
+    event = {'ticket_id': ticket_id, 'auction_id': auction_id, 'user_id': user_id, 'bid_amount': str(amount)}
     try:
         bid_queue.put_nowait(event)
     except queue.Full:
         return JSONResponse({"status": "ERROR", "message": 'The system is currently very busy. Please try again.'}, status_code=503)
     return JSONResponse({
         "status": "QUEUED",
-        'Ticket ID': ticket_id,
+        'ticket_id': ticket_id,
         "message": f"Your offer has been placed in the FIFO queue (Pending: {bid_queue.qsize()}). Processing...",
     })
 
