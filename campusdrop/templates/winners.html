@@ -2,28 +2,28 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <title>Kazananlar & Cüzdan Logları — CampusDrop</title>
+    <title>Winners & Wallet Logs — CampusDrop</title>
     <link rel="stylesheet" href="/static/tailwind.css">
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
     <nav class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex justify-between items-center">
-        <a href="/" class="text-emerald-400 font-bold hover:underline">← Vitrine Dön</a>
+        <a href="/" class="text-emerald-400 font-bold hover:underline">← Back to Showcase</a>
         <span class="text-sm text-amber-400 font-bold">PostgreSQL View (vw_weekly_winners) & Wallet Audit Logs</span>
     </nav>
 
     <main class="max-w-5xl mx-auto p-6 space-y-8">
         <section class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
-            <h2 class="text-xl font-bold text-amber-400 mb-4">🏆 Haftanın Kazananları & Kesinleşen Siparişler (Orders View)</h2>
+            <h2 class="text-xl font-bold text-amber-400 mb-4">🏆 Winners of the Week & Finalized Orders (Orders View)</h2>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse text-sm">
                     <thead>
                         <tr class="border-b border-slate-700 text-slate-400">
-                            <th class="py-3 px-4">Sipariş #</th>
-                            <th class="py-3 px-4">Ürün</th>
-                            <th class="py-3 px-4">Kategori</th>
-                            <th class="py-3 px-4">Satıcı</th>
-                            <th class="py-3 px-4">Kazanan Öğrenci</th>
-                            <th class="py-3 px-4">Kesinleşen Fiyat</th>
+                            <th class="py-3 px-4">Order #</th>
+                            <th class="py-3 px-4">Product</th>
+                            <th class="py-3 px-4">Category</th>
+                            <th class="py-3 px-4">Seller</th>
+                            <th class="py-3 px-4">Winning Student</th>
+                            <th class="py-3 px-4">Finalized Price</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-700">
@@ -37,7 +37,7 @@
                             <td class="py-3 px-4 font-bold">{{ "%.2f"|format(w.final_price) }} ₺</td>
                         </tr>
                         {% else %}
-                        <tr><td colspan="6" class="py-4 text-center text-slate-400">Henüz tamamlanan sipariş yok.</td></tr>
+                        <tr><td colspan="6" class="py-4 text-center text-slate-400">No orders have been completed yet.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -45,7 +45,7 @@
         </section>
 
         <section class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
-            <h2 class="text-xl font-bold text-emerald-400 mb-4">⚙️ Cüzdan & Escrow İşlem Kayıtları (Trigger + Transactions)</h2>
+            <h2 class="text-xl font-bold text-emerald-400 mb-4">⚙️ Wallet & Escrow Transaction Records (Trigger + Transactions)</h2>
             <div class="space-y-2">
                 {% for l in logs %}
                 <div class="bg-slate-900 border border-slate-700 p-3 rounded-lg flex justify-between items-center text-sm">

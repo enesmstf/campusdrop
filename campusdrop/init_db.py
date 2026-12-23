@@ -22,25 +22,25 @@ DEMO_USERS = [
 
 # (satıcı, kategori adı, başlık, açıklama, tür, fiyat, stok, süre_dk, görsel)
 DEMO_AUCTIONS = [
-    ("oguzhan", "Lab Ekipmanlari", "Rigol Osiloskop (Az Kullanılmış)",
-     "100 MHz, 2 kanallı dijital osiloskop. Probları ve adaptörü ile birlikte.", "AUCTION", "500.00", 1, 180, "/static/demo/osiloskop.svg"),
-    ("enes", "Gelistirme Kartlari (FPGA/Arduino)", "Basys 3 FPGA Geliştirme Kartı",
-     "Digital Design dersi için kullanıldı, sorunsuz çalışıyor.", "AUCTION", "1200.00", 1, 1440, "/static/demo/fpga.svg"),
-    ("oguzhan", "Kampus Etkinlik & Kupon", "Yemekhane İndirim Kuponu (Flash Drop)",
-     "Sadece 5 kişiye özel %50 indirimli yemekhane kuponu. Kişi başı 1 adet.", "FLASH_DROP", "50.00", 5, 1440, "/static/demo/kupon.svg"),
-    ("zeynep_cs", "Ders Kitaplari & Notlar", "Veritabanı Sistemleri Ders Kitabı",
-     "Üzerinde not yok, temiz durumda.", "AUCTION", "150.00", 1, 720, "/static/demo/kitap.svg"),
+    ("oguzhan", 'Laboratory Equipment', 'Rigol Oscilloscope (Lightly Used)',
+     '100 MHz, 2-channel digital oscilloscope. Comes with probes and adapter.', 'AUCTION', "500.00", 1, 180, '/static/demo/oscilloscope.svg'),
+    ("enes", 'Development Boards (FPGA/Arduino)', 'Basys 3 FPGA Development Board',
+     'It was used for the Digital Design course. It works without any problems.', 'AUCTION', "1200.00", 1, 1440, '/static/demo/fpga.svg'),
+    ("oguzhan", 'Campus Events & Coupons', 'Cafeteria Discount Coupon (Flash Drop)',
+     'Cafeteria coupon with a 50% discount, exclusive to only 5 people. 1 per person.', "FLASH_DROP", "50.00", 5, 1440, '/static/demo/coupon.svg'),
+    ("zeynep_cs", 'Textbooks & Notes', 'Database Systems Textbook',
+     "There are no notes on it. It's clean.", 'AUCTION', "150.00", 1, 720, '/static/demo/book.svg'),
 ]
 
 
 def main():
-    admin_password = os.getenv("ADMIN_PASSWORD", "")
+    admin_password = os.getenv('Admin Password', "")
     if len(admin_password) < 8:
-        sys.exit("ADMIN_PASSWORD ortam değişkeni (en az 8 karakter) zorunludur.")
+        sys.exit('The ADMIN_PASSWORD environment variable (at least 8 characters) is required.')
     demo = "--demo" in sys.argv
     demo_password = os.getenv("DEMO_PASSWORD", "")
     if demo and len(demo_password) < 6:
-        sys.exit("--demo için DEMO_PASSWORD ortam değişkeni (en az 6 karakter) zorunludur.")
+        sys.exit('--The DEMO_PASSWORD environment variable (at least 6 characters) is required for the demo.')
 
     conn = get_db()
     cur = conn.cursor()
@@ -49,12 +49,12 @@ def main():
         cur.execute("SELECT id FROM users WHERE username = %s;", (username,))
         row = cur.fetchone()
         if row:
-            return row["id"], False
+            return row['id'], False
         cur.execute("""
             INSERT INTO users (role_id, username, email, password_hash, birth_year)
             VALUES ((SELECT id FROM roles WHERE role_name = %s), %s, %s, %s, %s) RETURNING id;
         """, (role_name, username, email, hash_password(password), birth_year))
-        user_id = cur.fetchone()["id"]
+        user_id = cur.fetchone()['id']
         cur.execute("INSERT INTO wallets (user_id, available_balance) VALUES (%s, %s);", (user_id, balance))
         if float(balance) > 0:
             cur.execute("""
@@ -63,14 +63,14 @@ def main():
             """, (user_id, balance))
         return user_id, True
 
-    _, created = ensure_user("admin", "admin@campus.edu", "admin", 1995, "0.00", admin_password)
-    print("admin hesabı", "oluşturuldu" if created else "zaten var")
+    _, created = ensure_user('admin', 'admin@campus.edu', 'admin', 1995, "0.00", admin_password)
+    print('admin account', 'created' if created else "zaten var")
 
     if demo:
         ids = {}
         for username, email, birth_year, balance in DEMO_USERS:
             ids[username], created = ensure_user(username, email, "student", birth_year, balance, demo_password)
-            print(f"demo kullanıcı {username}:", "oluşturuldu" if created else "zaten var")
+            print(f"Demo User {username}:", 'created' if created else "zaten var")
 
         cur.execute("SELECT COUNT(*) AS c FROM auctions;")
         if cur.fetchone()["c"] == 0:
@@ -82,16 +82,16 @@ def main():
                             clock_timestamp()::timestamp + (%s * INTERVAL '1 minute'))
                     RETURNING id;
                 """, (ids[seller], category, title, desc, sale_type, price, price, stock, minutes))
-                auction_id = cur.fetchone()["id"]
+                auction_id = cur.fetchone()['id']
                 cur.execute("INSERT INTO auction_images (auction_id, image_url) VALUES (%s, %s);", (auction_id, image))
-            print(f"{len(DEMO_AUCTIONS)} demo ilan eklendi")
+            print(f"{len(DEMO_AUCTIONS)} Demo listing added")
         else:
-            print("ilanlar zaten var, demo ilan eklenmedi")
+            print('Listings already exist; no demo listing has been added')
 
     conn.commit()
     cur.close()
     conn.close()
 
 
-if __name__ == "__main__":
+if __name__ == 'Main':
     main()

@@ -2,41 +2,41 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <title>Admin Kontrol Paneli — CampusDrop</title>
+    <title>Admin Control Panel — CampusDrop</title>
     <link rel="stylesheet" href="/static/tailwind.css">
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
     <nav class="bg-slate-800 border-b border-rose-500/40 px-6 py-4 flex justify-between items-center">
         <div class="flex items-center space-x-3">
-            <span class="bg-rose-600 text-white text-xs font-bold px-2.5 py-1 rounded">ADMIN PANEL</span>
+            <span class="bg-rose-600 text-white text-xs font-bold px-2.5 py-1 rounded">wphave - Admin</span>
             <a href="/" class="text-xl font-bold text-emerald-400">⚡ CampusDrop</a>
         </div>
         <div class="space-x-4 text-sm">
-            <a href="/" class="text-slate-300 hover:text-white">← Vitrine Dön</a>
-            <a href="/logout" class="text-rose-400 hover:underline">Çıkış Yap</a>
+            <a href="/" class="text-slate-300 hover:text-white">← Back to Showcase</a>
+            <a href="/logout" class="text-rose-400 hover:underline">&#10;&#09;&#09;&#09;&#09;&#09;&#09;&#09;<g id="1">Çıkış Yap</g>&#10;&#09;&#09;&#09;&#09;&#09;</a>
         </div>
     </nav>
 
     <main class="max-w-6xl mx-auto p-6 space-y-8">
         <section class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
-            <h2 class="text-xl font-bold text-emerald-400 mb-4">👥 Kayıtlı Kullanıcılar & 1:1 Cüzdanlar</h2>
+            <h2 class="text-xl font-bold text-emerald-400 mb-4">👥 Registered Users & 1:1 Wallets</h2>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse text-sm">
                     <thead>
                         <tr class="border-b border-slate-700 text-slate-400">
                             <th class="py-3 px-4">ID</th>
-                            <th class="py-3 px-4">Kullanıcı (Yaş - Derived)</th>
+                            <th class="py-3 px-4">User (Age - Derived)</th>
                             <th class="py-3 px-4">Rol</th>
-                            <th class="py-3 px-4">Kullanılabilir</th>
+                            <th class="py-3 px-4">Available for use</th>
                             <th class="py-3 px-4">Bloke</th>
-                            <th class="py-3 px-4">Bakiye Yükle</th>
+                            <th class="py-3 px-4">Top up</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-700">
                         {% for u in users %}
                         <tr>
                             <td class="py-3 px-4">#{{ u.id }}</td>
-                            <td class="py-3 px-4 font-bold">@{{ u.username }} ({{ u.age }} yaş) <span class="block text-xs text-slate-400 font-normal">{{ u.email }}</span></td>
+                            <td class="py-3 px-4 font-bold">@{{ u.username }} ({{ u.age }} years). <span class="block text-xs text-slate-400 font-normal">{{ u.email }}</span></td>
                             <td class="py-3 px-4 uppercase text-xs font-bold">{{ u.role_name }}</td>
                             <td class="py-3 px-4 text-emerald-400 font-bold">{{ "%.2f"|format(u.available_balance) }} ₺</td>
                             <td class="py-3 px-4 text-amber-400">{{ "%.2f"|format(u.locked_balance) }} ₺</td>
@@ -44,7 +44,7 @@
                                 <form action="/admin/add-balance" method="POST" class="flex space-x-2">
                                     <input type="hidden" name="target_user_id" value="{{ u.id }}">
                                     <input type="number" name="amount" value="1000" step="100" class="w-24 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white">
-                                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1 rounded">+ Yükle</button>
+                                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1 rounded">upload</button>
                                 </form>
                             </td>
                         </tr>
@@ -55,18 +55,18 @@
         </section>
 
         <section class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
-            <h2 class="text-xl font-bold text-amber-400 mb-4">🛡️ İlan Moderasyonu</h2>
+            <h2 class="text-xl font-bold text-amber-400 mb-4">🛡️ Listing Moderation</h2>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse text-sm">
                     <thead>
                         <tr class="border-b border-slate-700 text-slate-400">
                             <th class="py-3 px-4">ID</th>
                             <th class="py-3 px-4">Başlık</th>
-                            <th class="py-3 px-4">Kategori</th>
-                            <th class="py-3 px-4">Satıcı</th>
-                            <th class="py-3 px-4">Fiyat</th>
+                            <th class="py-3 px-4">Category</th>
+                            <th class="py-3 px-4">Seller</th>
+                            <th class="py-3 px-4">Price</th>
                             <th class="py-3 px-4">Durum</th>
-                            <th class="py-3 px-4">İşlem</th>
+                            <th class="py-3 px-4">Transaction</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-700">
@@ -82,7 +82,7 @@
                                 {% if a.status == 'ACTIVE' %}
                                 <form action="/admin/cancel-auction" method="POST" onsubmit="return confirm('İlan iptal edilsin mi? Lider teklifin blokesi iade edilir.');">
                                     <input type="hidden" name="auction_id" value="{{ a.id }}">
-                                    <button type="submit" class="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded">⛔ İptal Et</button>
+                                    <button type="submit" class="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded">Cancel</button>
                                 </form>
                                 {% else %}<span class="text-slate-500 text-xs">—</span>{% endif %}
                             </td>

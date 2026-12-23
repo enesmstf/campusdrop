@@ -7,7 +7,7 @@
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
     <nav class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex justify-between items-center">
-        <a href="/" class="text-emerald-400 font-bold hover:underline">← Vitrine Dön</a>
+        <a href="/" class="text-emerald-400 font-bold hover:underline">← Back to Showcase</a>
         {% if current_user %}
         <a href="/wallet" class="text-sm text-slate-300 hover:text-white">Oturum: <b class="text-emerald-400">@{{ current_user.username }}</b> ({{ "%.2f"|format(current_user.available_balance) }} ₺)</a>
         {% endif %}
@@ -35,19 +35,19 @@
                 {% if current_user %}
                 <form action="/watchlist/toggle/{{ auction.id }}" method="POST">
                     <button type="submit" class="text-xs bg-slate-900 border border-slate-600 px-3 py-1 rounded-lg hover:border-amber-400">
-                        {% if is_watched %}⭐ Takip Ediliyor{% else %}☆ Takibe Al{% endif %}
+                        {% if is_watched %}following{% else %}Follow up.{% endif %}
                     </button>
                 </form>
                 {% endif %}
             </div>
 
             <h1 class="text-2xl font-bold mt-3 mb-1">{{ auction.title }}</h1>
-            <p class="text-xs text-slate-400 mb-3">Satıcı: @{{ auction.seller_name }}</p>
+            <p class="text-xs text-slate-400 mb-3">Vendor:{{ auction.seller_name }}</p>
             <p class="text-slate-300 text-sm mb-5">{{ auction.description }}</p>
 
             <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 mb-5 space-y-2.5">
                 <div class="flex justify-between items-center">
-                    <span class="text-slate-400 text-sm">Güncel Fiyat:</span>
+                    <span class="text-slate-400 text-sm">Current price:</span>
                     <span id="live-price" class="text-2xl font-extrabold text-emerald-400">{{ "%.2f"|format(auction.current_price) }} ₺</span>
                 </div>
                 {% if auction.sale_type == 'FLASH_DROP' %}
@@ -57,7 +57,7 @@
                 </div>
                 {% endif %}
                 <div class="flex justify-between items-center">
-                    <span class="text-slate-400 text-sm">Kalan Süre (Anti-Sniping):</span>
+                    <span class="text-slate-400 text-sm">Time Remaining (Anti-Sniping):</span>
                     <span id="live-timer" data-auction-id="{{ auction.id }}" data-end="{{ auction.end_at.isoformat() }}" class="font-mono font-bold text-amber-400">...</span>
                 </div>
             </div>
@@ -67,7 +67,7 @@
                 <input type="hidden" name="auction_id" value="{{ auction.id }}">
                 {% if auction.sale_type == 'AUCTION' %}
                 <div>
-                    <label class="block text-sm text-slate-300 mb-1">Teklif Tutarınız (₺):</label>
+                    <label class="block text-sm text-slate-300 mb-1">Your Bid Amount (₺):</label>
                     <input type="number" step="10" name="bid_amount" value="{{ (auction.current_price|float + 50)|int }}" required
                            class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white font-bold">
                 </div>
@@ -76,20 +76,20 @@
                 {% endif %}
 
                 <button type="submit" class="w-full {% if auction.sale_type == 'FLASH_DROP' %}bg-rose-600 hover:bg-rose-700{% else %}bg-emerald-600 hover:bg-emerald-700{% endif %} text-white font-bold py-3 rounded-xl transition">
-                    {% if auction.sale_type == 'FLASH_DROP' %}⚡ Kuyruğa Gir ve Hemen Satın Al{% else %}🔨 Kuyruğa Teklif Gönder{% endif %}
+                    {% if auction.sale_type == 'FLASH_DROP' %}⚡ Join the Waiting List and Buy Now{% else %}🔨 Submit Offer to Queue{% endif %}
                 </button>
             </form>
             <div id="queueStatus" class="hidden mt-4 p-3 rounded-lg text-sm"></div>
             {% else %}
             <div class="bg-slate-900 border border-amber-500/50 rounded-xl p-4 text-center">
-                <p class="text-sm text-slate-300 mb-3">Teklif vermek için giriş yapmalısınız.</p>
-                <a href="/login" class="inline-block bg-emerald-600 text-white font-bold px-6 py-2 rounded-lg">Giriş Yap →</a>
+                <p class="text-sm text-slate-300 mb-3">You must be logged in to place bid.</p>
+                <a href="/login" class="inline-block bg-emerald-600 text-white font-bold px-6 py-2 rounded-lg">Sign in</a>
             </div>
             {% endif %}
         </div>
 
         <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
-            <h2 class="text-lg font-bold mb-4">📜 Canlı Teklif & İşlem Geçmişi (Son 10)</h2>
+            <h2 class="text-lg font-bold mb-4">📜 Live Bids & Transaction History (Last 10)</h2>
             <div class="space-y-3">
                 {% for b in bids %}
                 <div class="bg-slate-900 p-3 rounded-lg border border-slate-700 flex justify-between items-center">
@@ -108,7 +108,7 @@
                     </div>
                 </div>
                 {% else %}
-                <p class="text-slate-400 text-sm">Henüz teklif verilmedi.</p>
+                <p class="text-slate-400 text-sm">No bids placed yet.</p>
                 {% endfor %}
             </div>
         </div>
