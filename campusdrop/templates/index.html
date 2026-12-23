@@ -25,10 +25,10 @@
                 <a href="/admin" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-2 rounded-lg">🛡️ Admin</a>
                 {% endif %}
                 <a href="/create" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg">Post in</a>
-                <a href="/winners" class="bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold px-3 py-2 rounded-lg">🏆 Kazananlar</a>
+                <a href="/winners" class="bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold px-3 py-2 rounded-lg">🏆 Winners</a>
                 <a href="/logout" class="text-slate-400 hover:text-rose-400 text-xs font-semibold px-1">Exit Date</a>
             {% else %}
-                <a href="/winners" class="text-slate-300 hover:text-amber-400 text-sm font-semibold">🏆 Kazananlar</a>
+                <a href="/winners" class="text-slate-300 hover:text-amber-400 text-sm font-semibold">🏆 Winners</a>
                 <a href="/login" class="bg-slate-700 hover:bg-slate-600 text-white text-sm font-bold px-4 py-2 rounded-lg">Sign in</a>
                 <a href="/register" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-4 py-2 rounded-lg">Sign Up</a>
             {% endif %}
@@ -81,7 +81,7 @@
                         <span class="text-2xl font-extrabold text-emerald-400">{{ "%.2f"|format(a.current_price) }} ₺</span>
                     </div>
                     <a href="/auction/{{ a.id }}" class="block text-center w-full {% if a.sale_type == 'FLASH_DROP' %}bg-rose-600 hover:bg-rose-700{% else %}bg-emerald-600 hover:bg-emerald-700{% endif %} text-white font-bold py-2.5 rounded-xl transition">
-                        {% if a.sale_type == 'FLASH_DROP' %}Hemen Kap →{% else %}Submit an Offer & Review →{% endif %}
+                        {% if a.sale_type == 'FLASH_DROP' %}Buy Now →{% else %}Submit an Offer & Review →{% endif %}
                     </a>
                 </div>
             </div>
