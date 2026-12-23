@@ -322,7 +322,7 @@ app.add_middleware(
     https_only=(APP_ENV == 'production.'),
     max_age=14 * 24 * 3600,
 )
-app.mount('Static', StaticFiles(directory=os.path.join(BASE_DIR, 'Static')), name='Static')
+app.mount('/static', StaticFiles(directory=os.path.join(BASE_DIR, 'static')), name='static')
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
 
 
