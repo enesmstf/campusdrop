@@ -198,7 +198,7 @@ def process_bid_event(event: dict, use_locking: bool = True):
                 """, (prev_amount, prev_amount, prev_bid['user_id']))
                 cur.execute("""
                     INSERT INTO wallet_transactions (user_id, auction_id, tx_type, amount, description)
-                    VALUES (%s, %s, 'ESCROW_RELEASE', %s, 'Daha yüksek teklif geldiği için bloke iade edildi.');
+                    VALUES (%s, %s, 'ESCROW_RELEASE', %s, 'Escrow lock refunded due to a higher bid.');
                 """, (prev_bid['user_id'], auction_id, prev_amount))
 
             cur.execute("""
@@ -264,11 +264,11 @@ def process_bid_event(event: dict, use_locking: bool = True):
             """, (auction_id, user_id, auction['seller_id'], price))
             cur.execute("""
                 INSERT INTO wallet_transactions (user_id, auction_id, tx_type, amount, description)
-                VALUES (%s, %s, 'FLASH_PURCHASE', %s, 'Flash Drop ürünü doğrudan satın alındı.');
+                VALUES (%s, %s, 'FLASH_PURCHASE', %s, 'Flash Drop item purchased directly.');
             """, (user_id, auction_id, price))
             cur.execute("""
                 INSERT INTO wallet_transactions (user_id, auction_id, tx_type, amount, description)
-                VALUES (%s, %s, 'SALE_INCOME', %s, 'Flash Drop satış geliri.');
+                VALUES (%s, %s, 'SALE_INCOME', %s, 'Flash Drop sale income.');
             """, (auction['seller_id'], auction_id, price))
 
             conn.commit()
@@ -384,7 +384,7 @@ def settle_auction(conn, auction_id: int):
             """, (winner_id, auction_id, amount))
             cur.execute("""
                 INSERT INTO wallet_transactions (user_id, auction_id, tx_type, amount, description)
-                VALUES (%s, %s, 'SALE_INCOME', %s, 'Açık artırma satış geliri.');
+                VALUES (%s, %s, 'SALE_INCOME', %s, 'Auction sale income.');
             """, (seller_id, auction_id, amount))
     cur.execute("UPDATE auctions SET status = 'COMPLETED' WHERE id = %s;", (auction_id,))
     conn.commit()

@@ -115,7 +115,7 @@ BEGIN
 
         INSERT INTO wallet_transactions (user_id, auction_id, tx_type, amount, description)
         VALUES (NEW.user_id, NEW.auction_id, 'ESCROW_LOCK', NEW.bid_amount,
-                'Teklif onaylandi ve bakiye bloke edildi (Trigger).');
+                'Bid approved and balance locked (Trigger).');
     END IF;
     RETURN NEW;
 END;
