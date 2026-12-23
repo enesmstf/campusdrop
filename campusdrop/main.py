@@ -149,7 +149,7 @@ def process_bid_event(event: dict, use_locking: bool = True):
             return
 
         seconds_left = auction['time_left'].total_seconds()
-        if auction["status"] != 'Active' or seconds_left <= 0:
+        if auction["status"] != "ACTIVE" or seconds_left <= 0:
             conn.rollback()
             if auction["sale_type"] == "FLASH_DROP" and auction["stock_count"] <= 0:
                 set_ticket_result(ticket_id, "REJECTED", "Sorry, we're out of stock!")
@@ -159,7 +159,7 @@ def process_bid_event(event: dict, use_locking: bool = True):
 
         # ---------------- MOD A: AÇIK ARTIRMA ----------------
         if auction["sale_type"] == 'AUCTION':
-            curr_price = auction['CURRENT PRICE']
+            curr_price = auction["current_price"]
             if bid_amount <= curr_price:
                 conn.rollback()
                 set_ticket_result(ticket_id, "REJECTED", f"Your offer is based on the current price ({curr_price:.2f} ₺) must be higher!")
@@ -180,7 +180,7 @@ def process_bid_event(event: dict, use_locking: bool = True):
                 set_ticket_result(ticket_id, "REJECTED", 'User wallet not found.')
                 return
 
-            usable = wallet['Available Balance']
+            usable = wallet["available_balance"]
             if prev_bid and prev_bid['user_id'] == user_id:
                 usable += prev_bid['bid_amount']          # kendi blokesi yeni teklife sayılır
             if usable < bid_amount:
@@ -236,14 +236,14 @@ def process_bid_event(event: dict, use_locking: bool = True):
                 set_ticket_result(ticket_id, "REJECTED", "Sorry, we're out of stock!")
                 return
 
-            price = auction['CURRENT PRICE']              # fiyat sabittir; istemciden gelen tutar kullanılmaz
+            price = auction["current_price"]              # fiyat sabittir; istemciden gelen tutar kullanılmaz
             wallets = lock_wallets(cur, [user_id, auction['seller_id']], use_locking)
             wallet = wallets.get(user_id)
             if not wallet:
                 conn.rollback()
                 set_ticket_result(ticket_id, "REJECTED", 'User wallet not found.')
                 return
-            if wallet['Available Balance'] < price:
+            if wallet["available_balance"] < price:
                 conn.rollback()
                 set_ticket_result(ticket_id, "REJECTED", f"Insufficient balance! Required amount: {price:.2f} ₺")
                 return
@@ -356,7 +356,7 @@ def settle_auction(conn, auction_id: int):
         FROM auctions WHERE id = %s FOR UPDATE;
     """, (auction_id,))
     auction = cur.fetchone()
-    if not auction or auction["status"] != 'Active' or not auction['Süre doldu']:
+    if not auction or auction["status"] != "ACTIVE" or not auction["expired"]:
         conn.rollback()                      # başka bir istek kapattı veya Anti-Sniping süreyi uzattı
         cur.close()
         return
@@ -418,7 +418,7 @@ def cancel_auction(conn, auction_id: int) -> str:
     if not auction:
         conn.rollback()
         return "NOT_FOUND"
-    if auction["status"] != 'Active':
+    if auction["status"] != "ACTIVE":
         conn.rollback()
         return 'NOT_ACTIVE'
     if auction["sale_type"] == 'AUCTION':
@@ -449,12 +449,12 @@ def cancel_auction(conn, auction_id: int) -> str:
 # ----------------------------------------------------------------------------
 # KİMLİK DOĞRULAMA
 # ----------------------------------------------------------------------------
-@app.get('GİRİŞ', response_class=HTMLResponse)
+@app.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request):
     return templates.TemplateResponse(request=request, name='login.html', context={"error": None})
 
 
-@app.post('GİRİŞ')
+@app.post("/login")
 def login_submit(request: Request, username: str = Form(...), password: str = Form(...)):
     conn = get_db()
     cur = conn.cursor()
@@ -471,12 +471,12 @@ def login_submit(request: Request, username: str = Form(...), password: str = Fo
     return RedirectResponse(url="/", status_code=303)
 
 
-@app.get('Register', response_class=HTMLResponse)
+@app.get("/register", response_class=HTMLResponse)
 async def register_page(request: Request):
     return templates.TemplateResponse(request=request, name='register.html', context={"error": None})
 
 
-@app.post('Register')
+@app.post("/register")
 def register_submit(
     request: Request,
     username: str = Form(...),
@@ -526,7 +526,7 @@ def register_submit(
 @app.get("/logout")
 async def logout(request: Request):
     request.session.clear()
-    return RedirectResponse(url='GİRİŞ', status_code=303)
+    return RedirectResponse(url="/login", status_code=303)
 
 
 # ----------------------------------------------------------------------------
@@ -581,7 +581,7 @@ def home(request: Request, category_id: int = None, only_watchlist: bool = False
 def toggle_watchlist(request: Request, auction_id: int):
     user_id = request.session.get('user_id')
     if not user_id:
-        return RedirectResponse(url='GİRİŞ', status_code=303)
+        return RedirectResponse(url="/login", status_code=303)
     conn = get_db()
     cur = conn.cursor()
     try:
@@ -606,7 +606,7 @@ def wallet_page(request: Request, success: str = None, error: str = None):
     current_user = get_current_user(request, conn)
     if not current_user:
         conn.close()
-        return RedirectResponse(url='GİRİŞ', status_code=303)
+        return RedirectResponse(url="/login", status_code=303)
     cur = conn.cursor()
     cur.execute("""
         SELECT * FROM wallet_transactions WHERE user_id = %s ORDER BY created_at DESC, id DESC LIMIT 25;
@@ -623,13 +623,13 @@ def wallet_page(request: Request, success: str = None, error: str = None):
 def wallet_deposit(request: Request, amount: str = Form(...)):
     user_id = request.session.get('user_id')
     if not user_id:
-        return RedirectResponse(url='GİRİŞ', status_code=303)
+        return RedirectResponse(url="/login", status_code=303)
     try:
         value = to_money(amount)
         if value > MAX_DEPOSIT:
             raise ValueError
     except ValueError:
-        return RedirectResponse(url='/wallet?error=Tek+seferde+1+TL+ile+50.000+TL+arasi+yukleme+yapabilirsiniz.', status_code=303)
+        return RedirectResponse(url='/wallet?error=You+can+deposit+between+1+TL+and+50,000+TL+at+a+time.', status_code=303)
 
     conn = get_db()
     cur = conn.cursor()
@@ -737,7 +737,7 @@ def get_auction_status(auction_id: int):
     if not auction:
         return JSONResponse({"status": "NOT_FOUND"}, status_code=404)
     return {
-        'CURRENT PRICE': float(auction['CURRENT PRICE']),
+        "current_price": float(auction["current_price"]),
         "stock_count": auction["stock_count"],
         "end_at": auction["end_at"].isoformat(),
         "seconds_left": float(auction["seconds_left"]),
@@ -754,7 +754,7 @@ def create_page(request: Request):
     current_user = get_current_user(request, conn)
     if not current_user:
         conn.close()
-        return RedirectResponse(url='GİRİŞ', status_code=303)
+        return RedirectResponse(url="/login", status_code=303)
     cur = conn.cursor()
     cur.execute("SELECT * FROM categories ORDER BY id;")
     categories = cur.fetchall()
@@ -779,7 +779,7 @@ def create_auction(
 ):
     user_id = request.session.get('user_id')
     if not user_id:
-        return RedirectResponse(url='GİRİŞ', status_code=303)
+        return RedirectResponse(url="/login", status_code=303)
     try:
         price = to_money(start_price)
     except ValueError as exc:
@@ -854,7 +854,7 @@ def current_admin(request: Request, conn):
     return user if user and user["role_name"] == 'admin' else None
 
 
-@app.get('Admin', response_class=HTMLResponse)
+@app.get("/admin", response_class=HTMLResponse)
 def admin_panel(request: Request):
     conn = get_db()
     current_user = current_admin(request, conn)
@@ -887,7 +887,7 @@ def admin_add_balance(request: Request, target_user_id: int = Form(...), amount:
             value = to_money(amount)
         except ValueError:
             conn.close()
-            return RedirectResponse(url='Admin', status_code=303)
+            return RedirectResponse(url="/admin", status_code=303)
         cur = conn.cursor()
         cur.execute("UPDATE wallets SET available_balance = available_balance + %s WHERE user_id = %s RETURNING 1;", (value, target_user_id))
         if cur.fetchone():
@@ -898,7 +898,7 @@ def admin_add_balance(request: Request, target_user_id: int = Form(...), amount:
         conn.commit()
         cur.close()
     conn.close()
-    return RedirectResponse(url='Admin', status_code=303)
+    return RedirectResponse(url="/admin", status_code=303)
 
 
 @app.post('/admin/cancel-auction')
@@ -907,4 +907,4 @@ def admin_cancel_auction(request: Request, auction_id: int = Form(...)):
     if current_admin(request, conn):
         cancel_auction(conn, auction_id)
     conn.close()
-    return RedirectResponse(url='Admin', status_code=303)
+    return RedirectResponse(url="/admin", status_code=303)
