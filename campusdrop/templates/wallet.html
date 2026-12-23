@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Cüzdanım & Bakiye Yükle — CampusDrop</title>
+    <link rel="stylesheet" href="/static/tailwind.css">
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
+    <nav class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex justify-between items-center">
+        <a href="/" class="text-emerald-400 font-bold hover:underline">← Vitrine Dön</a>
+        <span class="text-sm text-slate-300">Cüzdan Sahibi: <b class="text-emerald-400">@{{ current_user.username }}</b></span>
+    </nav>
+
+    <main class="max-w-4xl mx-auto p-6 space-y-6">
+        {% if success %}
+        <div class="bg-emerald-500/20 border border-emerald-500 text-emerald-300 p-4 rounded-xl text-sm font-bold">
+            ✅ {{ success }}
+        </div>
+        {% endif %}
+        {% if error %}
+        <div class="bg-rose-500/20 border border-rose-500 text-rose-300 p-4 rounded-xl text-sm font-bold">
+            ❌ {{ error }}
+        </div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-slate-800 border border-emerald-500/40 rounded-2xl p-6">
+                <p class="text-xs text-slate-400 uppercase font-bold mb-1">Kullanılabilir Bakiye</p>
+                <p class="text-4xl font-extrabold text-emerald-400">{{ "%.2f"|format(current_user.available_balance) }} ₺</p>
+                <p class="text-xs text-slate-400 mt-2">Açık artırmalara teklif vermek veya Flash Drop satın almak için hazır tutar.</p>
+            </div>
+            <div class="bg-slate-800 border border-amber-500/40 rounded-2xl p-6">
+                <p class="text-xs text-slate-400 uppercase font-bold mb-1">Bloke Bakiye (Escrow Lock)</p>
+                <p class="text-4xl font-extrabold text-amber-400">{{ "%.2f"|format(current_user.locked_balance) }} ₺</p>
+                <p class="text-xs text-slate-400 mt-2">Aktif en yüksek teklifleriniz için geçici olarak tutulan bakiye.</p>
+            </div>
+        </div>
+
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
+            <h2 class="text-lg font-bold text-white mb-1">💳 Sanal Cüzdana Bakiye Yükle</h2>
+            <p class="text-xs text-slate-400 mb-4">Kampüs içi test ve açık artırma işlemleri için hesabınıza anında sanal bakiye tanımlayabilirsiniz.</p>
+
+            <div class="flex flex-wrap gap-3 mb-5">
+                {% for preset in [250, 500, 1000, 2500, 5000] %}
+                <form action="/wallet/deposit" method="POST">
+                    <input type="hidden" name="amount" value="{{ preset }}">
+                    <button type="submit" class="bg-slate-900 hover:bg-emerald-600 border border-slate-600 hover:border-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl transition">
+                        + {{ preset }} ₺ Ekle
+                    </button>
+                </form>
+                {% endfor %}
+            </div>
+
+            <form action="/wallet/deposit" method="POST" class="flex flex-col sm:flex-row gap-3">
+                <input type="number" name="amount" step="10" min="10" max="50000" placeholder="Özel tutar girin (Örn: 1500)" required
+                       class="flex-1 bg-slate-900 border border-slate-600 rounded-xl p-3 text-white font-bold">
+                <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-xl transition">
+                    Bakiyeyi Yükle →
+                </button>
+            </form>
+        </div>
+
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
+            <h2 class="text-lg font-bold text-emerald-400 mb-4">📜 Hesap Hareketlerim (Wallet Transactions)</h2>
+            <div class="space-y-2">
+                {% for tx in transactions %}
+                <div class="bg-slate-900 border border-slate-700 p-3 rounded-lg flex justify-between items-center text-sm">
+                    <div>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-800 text-amber-400 mr-2">{{ tx.tx_type }}</span>
+                        <span class="text-slate-300">{{ tx.description }}</span>
+                        <span class="block text-[11px] text-slate-500 mt-0.5">{{ tx.created_at.strftime('%d.%m.%Y %H:%M:%S') }}</span>
+                    </div>
+                    <span class="font-mono font-bold {% if tx.tx_type in ['DEPOSIT', 'ESCROW_RELEASE', 'SALE_INCOME'] %}text-emerald-400{% else %}text-amber-400{% endif %}">
+                        {% if tx.tx_type in ['DEPOSIT', 'ESCROW_RELEASE', 'SALE_INCOME'] %}+{% else %}-{% endif %}{{ "%.2f"|format(tx.amount) }} ₺
+                    </span>
+                </div>
+                {% else %}
+                <p class="text-slate-400 text-sm">Henüz cüzdan hareketiniz bulunmuyor.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </main>
+</body>
+</html>

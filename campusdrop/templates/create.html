@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Yeni İlan Oluştur — CampusDrop</title>
+    <link rel="stylesheet" href="/static/tailwind.css">
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
+    <nav class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex justify-between items-center">
+        <a href="/" class="text-emerald-400 font-bold hover:underline">← Vitrine Dön</a>
+        <span class="text-sm text-slate-300">Satıcı: <b class="text-emerald-400">@{{ current_user.username }}</b></span>
+    </nav>
+
+    <main class="max-w-xl mx-auto p-6 mt-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl">
+            <h1 class="text-2xl font-bold text-emerald-400 mb-5">➕ Yeni İlan Oluştur</h1>
+
+            <form action="/create" method="POST" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-1">Kategori:</label>
+                        <select name="category_id" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white">
+                            {% for c in categories %}
+                            <option value="{{ c.id }}">{{ c.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-1">Satış Modu:</label>
+                        <select name="sale_type" id="saleTypeSelect" onchange="toggleStockField()" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white font-bold">
+                            <option value="AUCTION">🔨 Açık Artırma</option>
+                            <option value="FLASH_DROP">⚡ Flash Drop</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">Ürün Başlığı:</label>
+                    <input type="text" name="title" required class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white">
+                </div>
+
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">Açıklama:</label>
+                    <textarea name="description" rows="2" required class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">Fotoğraf URL'leri (Her satıra 1 link - Çoklu Resim):</label>
+                    <textarea name="image_urls" rows="2" placeholder="https://... (Boş bırakılırsa varsayılan görsel atanır)" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white text-xs"></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-1">Başlangıç Fiyatı (₺):</label>
+                        <input type="number" step="5" name="start_price" value="250" required class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white font-bold">
+                    </div>
+                    <div id="stockDiv" class="hidden">
+                        <label class="block text-sm text-rose-400 mb-1">Stok Adedi:</label>
+                        <input type="number" name="stock_count" value="3" min="1" class="w-full bg-slate-900 border border-rose-500 rounded-lg p-2.5 text-white font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-1">Süre:</label>
+                        <select name="duration_minutes" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white">
+                            <option value="1">⚡ 1 Dakika (Anti-Sniping Demo)</option>
+                            <option value="5">5 Dakika</option>
+                            <option value="60">1 Saat</option>
+                            <option value="1440" selected>24 Saat</option>
+                            <option value="10080">7 Gün</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition">
+                    🚀 İlanı Yayınla
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        function toggleStockField() {
+            const type = document.getElementById('saleTypeSelect').value;
+            document.getElementById('stockDiv').classList.toggle('hidden', type !== 'FLASH_DROP');
+        }
+    </script>
+</body>
+</html>
