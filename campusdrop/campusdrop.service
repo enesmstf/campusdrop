@@ -6,7 +6,7 @@ After=network.target postgresql.service
 User=pi
 WorkingDirectory=/home/pi/campusdrop
 EnvironmentFile=/home/pi/campusdrop/.env
-# TEK süreç: bellek içi FIFO kuyruğu nedeniyle --workers KULLANMAYIN
+# Single worker required because the FIFO bid queue lives in memory (do not use --workers)
 ExecStart=/home/pi/campusdrop/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000
 Restart=always
 RestartSec=3

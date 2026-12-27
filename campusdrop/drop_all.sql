@@ -1,5 +1,5 @@
--- DİKKAT: Tüm CampusDrop tablolarını ve verilerini siler. Canlı veritabanında KULLANMAYIN.
--- Yalnızca geliştirme/test veritabanını sıfırlamak içindir. Sonrasında schema.sql çalıştırılır.
+-- WARNING: Drops all CampusDrop tables and data. Do not run on a production database.
+-- Intended only for resetting a local development or test database before running schema.sql.
 DROP VIEW IF EXISTS vw_user_profiles;
 DROP VIEW IF EXISTS vw_weekly_winners;
 DROP TABLE IF EXISTS watchlists CASCADE;

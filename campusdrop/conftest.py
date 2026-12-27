@@ -1,4 +1,4 @@
-"""Pytest ortak ayarları: testler ASLA canlı veritabanında çalışmaz, yalnızca *_test veritabanında koşar."""
+"""Shared pytest fixtures: tests never run on the live DB, only on a *_test database."""
 import os
 import sys
 import uuid
@@ -7,18 +7,19 @@ from decimal import Decimal
 
 import pytest
 
+os.environ.pop("DATABASE_URL", None)
 os.environ["DB_NAME"] = os.getenv("TEST_DB_NAME", "campusdrop_test")
-assert os.environ["DB_NAME"].endswith("_test"), "Güvenlik: testler yalnızca '_test' ile biten veritabanında çalışır."
-os.environ.setdefault("PBKDF2_ITERATIONS", "1000")          # testlerde parola özeti hızlı olsun
+assert os.environ["DB_NAME"].endswith("_test"), "Safety check: tests only run on a database ending with '_test'."
+os.environ.setdefault("PBKDF2_ITERATIONS", "1000")          # fast hashing during tests
 
 ROOT = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
-import main  # noqa: E402  (DB_NAME ayarlandıktan sonra içe aktarılmalı)
+import main  # noqa: E402  (import after setting DB_NAME)
 
 
 @pytest.fixture(scope="session", autouse=True)
 def fresh_schema():
-    """Test veritabanını sıfırlayıp schema.sql ile yeniden kurar."""
+    """Reset the test database and rebuild it cleanly from schema.sql."""
     conn = main.get_db()
     cur = conn.cursor()
     cur.execute((ROOT / "drop_all.sql").read_text(encoding="utf-8"))
@@ -29,7 +30,7 @@ def fresh_schema():
 
 
 class Helper:
-    """Testlerde kullanılan küçük veritabanı yardımcıları (her test kendi kullanıcı ve ilanlarını oluşturur)."""
+    """Small DB helpers so each test creates its own isolated users and listings."""
 
     def q(self, sql, args=None):
         conn = main.get_db()
@@ -56,7 +57,7 @@ class Helper:
                                   stock_count, end_time)
             VALUES (%s, 1, %s, 'test', %s, %s, %s, %s, clock_timestamp()::timestamp + (%s * INTERVAL '1 second'))
             RETURNING id;
-        """, (seller_id, "Test ilanı " + uuid.uuid4().hex[:6], sale_type, price, price, stock, seconds))[0]["id"]
+        """, (seller_id, "Test listing " + uuid.uuid4().hex[:6], sale_type, price, price, stock, seconds))[0]["id"]
 
     def expire(self, auction_id):
         self.q("UPDATE auctions SET end_time = clock_timestamp()::timestamp - INTERVAL '1 second' WHERE id = %s;", (auction_id,))

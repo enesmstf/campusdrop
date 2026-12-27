@@ -1,19 +1,19 @@
 """
-Veritabanı katmanı yük testi: 80 eşzamanlı iş parçacığı aynı ilana teklif verir.
-Kuyruk bilerek atlanır ve process_bid_event doğrudan çağrılır; böylece SELECT ... FOR UPDATE kilidinin
-TEK BAŞINA ne işe yaradığı gösterilir (kilit kapalıyken yarış durumu oluşur, açıkken oluşmaz).
+Database-layer concurrency test: 80 concurrent threads bid on the same listing.
+Bypasses the FIFO queue and calls process_bid_event directly to isolate the effect of
+SELECT ... FOR UPDATE row locking (race condition when disabled, consistent when enabled).
 
-Çalıştırma (yalnızca *_test veritabanı):   python load_test.py
+Usage (only runs against a *_test database): python load_test.py
 """
 import os
 import sys
 import time
 import uuid
 import threading
-from decimal import Decimal
 
+os.environ.pop("DATABASE_URL", None)
 os.environ["DB_NAME"] = os.getenv("TEST_DB_NAME", "campusdrop_test")
-assert os.environ["DB_NAME"].endswith("_test"), "Güvenlik: yük testi yalnızca '_test' veritabanında çalışır."
+assert os.environ["DB_NAME"].endswith("_test"), "Safety check: load test only runs on a '_test' database."
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import main  # noqa: E402
 
@@ -43,7 +43,7 @@ def run(use_locking: bool):
     seller, user_a, user_b = new_user(0), new_user(5000), new_user(5000)
     auction_id = q("""
         INSERT INTO auctions (seller_id, category_id, title, description, sale_type, start_price, current_price, stock_count, end_time)
-        VALUES (%s, 1, 'Yük testi ilanı', 'test', 'AUCTION', 100, 100, 1, clock_timestamp()::timestamp + INTERVAL '1 hour')
+        VALUES (%s, 1, 'Load test listing', 'test', 'AUCTION', 100, 100, 1, clock_timestamp()::timestamp + INTERVAL '1 hour')
         RETURNING id;
     """, (seller,))[0]["id"]
     total_before = q("SELECT SUM(available_balance + locked_balance) t FROM wallets WHERE user_id = ANY(%s);", ([user_a, user_b],))[0]["t"]
@@ -68,20 +68,20 @@ def run(use_locking: bool):
     locked = q("SELECT SUM(locked_balance) l FROM wallets WHERE user_id = ANY(%s);", ([user_a, user_b],))[0]["l"]
     total_after = q("SELECT SUM(available_balance + locked_balance) t FROM wallets WHERE user_id = ANY(%s);", ([user_a, user_b],))[0]["t"]
 
-    label = "ROW LOCKING AÇIK (SELECT FOR UPDATE)" if use_locking else "ROW LOCKING KAPALI (kilitsiz)"
-    print(f"--- {label} ({THREADS} eşzamanlı istek) ---")
-    print(f"Süre: {elapsed:.2f} sn")
-    print(f"Aktif kazanan teklif sayısı (olması gereken: 1): {accepted}")
-    print(f"Güncel fiyat: {price} ₺ | Bloke toplam: {locked} ₺ (tek kazananda ikisi eşit olmalı)")
-    print(f"Toplam bakiye (olması gereken: {total_before} ₺): {total_after} ₺")
+    label = "ROW LOCKING ON (SELECT FOR UPDATE)" if use_locking else "ROW LOCKING OFF (no lock)"
+    print(f"--- {label} ({THREADS} concurrent requests) ---")
+    print(f"Elapsed: {elapsed:.2f} s")
+    print(f"Active accepted bids (expected: 1): {accepted}")
+    print(f"Current price: {price} TL | Total locked: {locked} TL (must match)")
+    print(f"Total balance (expected: {total_before} TL): {total_after} TL")
     ok = accepted == 1 and locked == price and total_after == total_before
-    print("SONUÇ:", "VERİ TUTARLILIĞI KORUNDU" if ok else "YARIŞ DURUMU (RACE CONDITION) TESPİT EDİLDİ")
+    print("RESULT:", "DATA CONSISTENCY PRESERVED" if ok else "RACE CONDITION DETECTED")
     print()
     return ok
 
 
 if __name__ == "__main__":
-    print(f"Veritabanı: {os.environ['DB_NAME']}\n")
+    print(f"Database: {os.environ['DB_NAME']}\n")
     unlocked_ok = run(use_locking=False)
     locked_ok = run(use_locking=True)
     sys.exit(0 if (locked_ok and not unlocked_ok) else 1)

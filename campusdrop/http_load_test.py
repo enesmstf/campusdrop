@@ -1,14 +1,14 @@
 """
-Uçtan uca HTTP yük testi (kuyruk dahil): çalışan sunucuya aynı anda yüzlerce gerçek HTTP isteği gönderir.
+End-to-end HTTP load test (including the FIFO queue): sends hundreds of concurrent HTTP requests.
 
-Önkoşul: sunucu çalışıyor olmalı. Yük testinde parola özeti maliyetini düşürmek için sunucuyu şöyle başlatın:
+Prerequisite: server must be running. Start with lower hash rounds during load testing:
     PBKDF2_ITERATIONS=1000 uvicorn main:app --host 0.0.0.0 --port 8000
-Çalıştırma (tercihen Pi ile aynı yerel ağdaki başka bir bilgisayardan):
-    python http_load_test.py --base http://PI-ADRESI:8000 --users 500 --stock 10
+Usage:
+    python http_load_test.py --base http://127.0.0.1:8000 --users 500 --stock 10
 
-Test şunları doğrular:
-  1) Flash Drop: --stock adetlik üründe tam --stock satış yapılır, fazlası reddedilir (0 overbooking).
-  2) Açık artırma: yüzlerce eşzamanlı teklifin sonunda tek kazanan vardır ve güncel fiyat en yüksek kabul edilen tekliftir.
+Verifies:
+  1) Flash Drop: exactly --stock purchases succeed and the rest are rejected (0 overselling).
+  2) Auction: after concurrent bids, there is a single leader and current_price equals the highest bid.
 """
 import argparse
 import asyncio
@@ -27,14 +27,14 @@ async def register(client, name, sem):
         })
         cookie = r.cookies.get("session")
         if not cookie:
-            raise RuntimeError(f"Kayıt başarısız ({name}): HTTP {r.status_code}")
+            raise RuntimeError(f"Registration failed ({name}): HTTP {r.status_code}")
         return cookie
 
 
 async def create_listing(client, cookie, **fields):
     r = await client.post("/create", data=fields, headers={"Cookie": f"session={cookie}"})
     if r.status_code != 303:
-        raise RuntimeError(f"İlan oluşturulamadı: HTTP {r.status_code} {r.text[:120]}")
+        raise RuntimeError(f"Listing creation failed: HTTP {r.status_code} {r.text[:120]}")
     return int(r.headers["location"].rsplit("/", 1)[1])
 
 
@@ -72,45 +72,45 @@ async def main(args):
         t0 = time.perf_counter()
         seller = await register(client, f"seller_{run_id}", sem)
         buyers = await asyncio.gather(*[register(client, f"b{run_id}_{i}", sem) for i in range(args.users)])
-        print(f"{args.users} alıcı + 1 satıcı kaydedildi ({time.perf_counter() - t0:.1f} sn)")
+        print(f"Registered {args.users} buyers + 1 seller ({time.perf_counter() - t0:.1f} s)")
 
         # ---------- 1) FLASH DROP ----------
-        flash_id = await create_listing(client, seller, category_id=5, title=f"Yük testi Flash Drop {run_id}", description="test",
+        flash_id = await create_listing(client, seller, category_id=5, title=f"Load Test Flash Drop {run_id}", description="test",
                                         image_urls="", sale_type="FLASH_DROP", start_price="50", stock_count=args.stock, duration_minutes=60)
         t0 = time.perf_counter()
         out = await asyncio.gather(*[post_bid(client, c, flash_id, "50") for c in buyers])
         post_total = time.perf_counter() - t0
         lat = [o[0] * 1000 for o in out]
-        print(f"\n[FLASH DROP] stok={args.stock}, {args.users} eşzamanlı POST /api/bid")
-        print(f"  İstek yanıt süresi: toplam {post_total:.2f} sn | ortanca {statistics.median(lat):.0f} ms | p95 {p(lat, .95):.0f} ms | en yavaş {max(lat):.0f} ms")
-        print(f"  Hepsi kuyruğa alındı (QUEUED): {all(o[1].get('status') == 'QUEUED' for o in out)}")
+        print(f"\n[FLASH DROP] stock={args.stock}, {args.users} concurrent POST /api/bid")
+        print(f"  Request latency: total {post_total:.2f} s | median {statistics.median(lat):.0f} ms | p95 {p(lat, .95):.0f} ms | max {max(lat):.0f} ms")
+        print(f"  All queued (QUEUED): {all(o[1].get('status') == 'QUEUED' for o in out)}")
         results, drain, left = await wait_results(client, [o[1]["ticket_id"] for o in out])
         accepted = sum(1 for r in results.values() if r["status"] == "ACCEPTED")
         status = (await client.get(f"/api/status/{flash_id}")).json()
-        print(f"  Kuyruğun boşalma süresi: {drain:.2f} sn | sonuçsuz kalan istek: {left}")
-        print(f"  Satılan (ACCEPTED): {accepted} | Reddedilen: {len(results) - accepted}")
-        print(f"  Sunucu durumu: stok={status['stock_count']} durum={status['status']}")
+        print(f"  Queue drain time: {drain:.2f} s | unresolved tickets: {left}")
+        print(f"  Accepted: {accepted} | Rejected: {len(results) - accepted}")
+        print(f"  Server state: stock={status['stock_count']} status={status['status']}")
         flash_ok = accepted == args.stock and status["stock_count"] == 0 and left == 0
-        print("  SONUÇ:", f"TAM {args.stock} SATIŞ, 0 OVERBOOKING" if flash_ok else "HATA: beklenen sonuç alınamadı")
+        print("  RESULT:", f"EXACTLY {args.stock} SALES, 0 OVERSELLING" if flash_ok else "ERROR: unexpected result")
 
-        # ---------- 2) AÇIK ARTIRMA ----------
-        auction_id = await create_listing(client, seller, category_id=4, title=f"Yük testi açık artırma {run_id}", description="test",
+        # ---------- 2) AUCTION ----------
+        auction_id = await create_listing(client, seller, category_id=4, title=f"Load Test Auction {run_id}", description="test",
                                           image_urls="", sale_type="AUCTION", start_price="100", stock_count=1, duration_minutes=60)
         amounts = random.sample(range(101, 101 + args.users * 3), args.users)
         t0 = time.perf_counter()
         out = await asyncio.gather(*[post_bid(client, c, auction_id, str(a)) for c, a in zip(buyers, amounts)])
         post_total = time.perf_counter() - t0
         lat = [o[0] * 1000 for o in out]
-        print(f"\n[AÇIK ARTIRMA] {args.users} eşzamanlı teklif (hepsi farklı tutar)")
-        print(f"  İstek yanıt süresi: toplam {post_total:.2f} sn | ortanca {statistics.median(lat):.0f} ms | p95 {p(lat, .95):.0f} ms")
+        print(f"\n[AUCTION] {args.users} concurrent bids (all unique amounts)")
+        print(f"  Request latency: total {post_total:.2f} s | median {statistics.median(lat):.0f} ms | p95 {p(lat, .95):.0f} ms")
         results, drain, left = await wait_results(client, [o[1]["ticket_id"] for o in out])
         accepted_amounts = [float(a) for a, r in zip([str(x) for x in amounts], [results.get(o[1]["ticket_id"], {}) for o in out]) if r.get("status") == "ACCEPTED"]
         status = (await client.get(f"/api/status/{auction_id}")).json()
-        print(f"  Kuyruğun boşalma süresi: {drain:.2f} sn | sonuçsuz kalan istek: {left}")
-        print(f"  Kabul edilen (ara dahil): {len(accepted_amounts)} | reddedilen: {args.users - len(accepted_amounts)}")
-        print(f"  Güncel fiyat: {status['current_price']:.2f} ₺ | gönderilen en yüksek teklif: {max(amounts)} ₺")
+        print(f"  Queue drain time: {drain:.2f} s | unresolved tickets: {left}")
+        print(f"  Accepted (including intermediate): {len(accepted_amounts)} | Rejected: {args.users - len(accepted_amounts)}")
+        print(f"  Current price: {status['current_price']:.2f} TL | Highest bid sent: {max(amounts)} TL")
         auction_ok = left == 0 and status["current_price"] == float(max(amounts))
-        print("  SONUÇ:", "EN YÜKSEK TEKLİF KAZANDI (TEK LİDER)" if auction_ok else "HATA: beklenen sonuç alınamadı")
+        print("  RESULT:", "HIGHEST BID WON (SINGLE LEADER)" if auction_ok else "ERROR: unexpected result")
         return 0 if (flash_ok and auction_ok) else 1
 
 

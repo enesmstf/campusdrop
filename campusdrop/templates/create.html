@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>Create New Listing — CampusDrop</title>
@@ -7,13 +7,17 @@
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
     <nav class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex justify-between items-center">
-        <a href="/" class="text-emerald-400 font-bold hover:underline">← Back to Showcase</a>
+        <a href="/" class="text-emerald-400 font-bold hover:underline">← Back to Listings</a>
         <span class="text-sm text-slate-300">Seller: <b class="text-emerald-400">@{{ current_user.username }}</b></span>
     </nav>
 
     <main class="max-w-xl mx-auto p-6 mt-4">
         <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl">
-            <h1 class="text-2xl font-bold text-emerald-400 mb-5">Create new directory</h1>
+            <h1 class="text-2xl font-bold text-emerald-400 mb-5">Create New Listing</h1>
+
+            {% if error %}
+            <div class="bg-rose-500/20 border border-rose-500 text-rose-300 text-sm p-3 rounded-lg mb-4">{{ error }}</div>
+            {% endif %}
 
             <form action="/create" method="POST" class="space-y-4">
                 <div class="grid grid-cols-2 gap-4">
@@ -26,7 +30,7 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-sm text-slate-300 mb-1">Sales Mode:</label>
+                        <label class="block text-sm text-slate-300 mb-1">Sale Type:</label>
                         <select name="sale_type" id="saleTypeSelect" onchange="toggleStockField()" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white font-bold">
                             <option value="AUCTION">Auction</option>
                             <option value="FLASH_DROP">⚡ Flash Drop</option>
@@ -35,7 +39,7 @@
                 </div>
 
                 <div>
-                    <label class="block text-sm text-slate-300 mb-1">Item Title</label>
+                    <label class="block text-sm text-slate-300 mb-1">Item Title:</label>
                     <input type="text" name="title" required class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white">
                 </div>
 
@@ -45,33 +49,33 @@
                 </div>
 
                 <div>
-                    <label class="block text-sm text-slate-300 mb-1">Photo URLs (1 link per line - Multiple Images):</label>
-                    <textarea name="image_urls" rows="2" placeholder="https://... (If left blank, the default image will be assigned)" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white text-xs"></textarea>
+                    <label class="block text-sm text-slate-300 mb-1">Photo URLs (one link per line):</label>
+                    <textarea name="image_urls" rows="2" placeholder="https://... (leave blank for default image)" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white text-xs"></textarea>
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-sm text-slate-300 mb-1">Start Price</label>
+                        <label class="block text-sm text-slate-300 mb-1">Start Price (TL):</label>
                         <input type="number" step="5" name="start_price" value="250" required class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white font-bold">
                     </div>
                     <div id="stockDiv" class="hidden">
-                        <label class="block text-sm text-rose-400 mb-1">Stock qty</label>
+                        <label class="block text-sm text-rose-400 mb-1">Stock Count:</label>
                         <input type="number" name="stock_count" value="3" min="1" class="w-full bg-slate-900 border border-rose-500 rounded-lg p-2.5 text-white font-bold">
                     </div>
                     <div>
-                        <label class="block text-sm text-slate-300 mb-1">Time:</label>
+                        <label class="block text-sm text-slate-300 mb-1">Duration:</label>
                         <select name="duration_minutes" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white">
                             <option value="1">⚡ 1 Minute (Anti-Sniping Demo)</option>
                             <option value="5">5 Minutes</option>
-                            <option value="60">1 Saat</option>
-                            <option value="1440" selected>24 Saat</option>
-                            <option value="10080">7D</option>
+                            <option value="60">1 Hour</option>
+                            <option value="1440" selected>24 Hours</option>
+                            <option value="10080">7 Days</option>
                         </select>
                     </div>
                 </div>
 
                 <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition">
-                    Post jobs
+                    Publish Listing
                 </button>
             </form>
         </div>
