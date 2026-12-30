@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Panel — CampusDrop</title>
+    <link rel="stylesheet" href="/static/tailwind.css">
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
+    <nav class="bg-slate-800 border-b border-rose-500/40 px-6 py-4 flex justify-between items-center">
+        <div class="flex items-center space-x-3">
+            <span class="bg-rose-600 text-white text-xs font-bold px-2.5 py-1 rounded">Admin Panel</span>
+            <a href="/" class="text-xl font-bold text-emerald-400">⚡ CampusDrop</a>
+        </div>
+        <div class="space-x-4 text-sm">
+            <a href="/" class="text-slate-300 hover:text-white">← Back to Listings</a>
+            <a href="/logout" class="text-rose-400 hover:underline">Log Out</a>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto p-6 space-y-8">
+        {% if success %}
+        <div class="bg-emerald-500/20 border border-emerald-500 text-emerald-300 p-4 rounded-xl text-sm font-bold">✅ {{ success }}</div>
+        {% endif %}
+        {% if error %}
+        <div class="bg-rose-500/20 border border-rose-500 text-rose-300 p-4 rounded-xl text-sm font-bold">❌ {{ error }}</div>
+        {% endif %}
+
+        <section class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
+            <h2 class="text-xl font-bold text-emerald-400 mb-4">Categories (Create, Rename, Delete)</h2>
+            <form action="/admin/categories/create" method="POST" class="flex flex-col sm:flex-row gap-3 mb-5">
+                <input type="text" name="name" placeholder="New category name (e.g. Dorm &amp; Furniture)" required class="flex-1 bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white text-sm">
+                <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg">+ Add Category</button>
+            </form>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="border-b border-slate-700 text-slate-400">
+                            <th class="py-3 px-4">ID</th>
+                            <th class="py-3 px-4">Category Name</th>
+                            <th class="py-3 px-4">Listings</th>
+                            <th class="py-3 px-4">Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-700">
+                        {% for c in categories %}
+                        <tr>
+                            <td class="py-3 px-4">#{{ c.category_id }}</td>
+                            <td class="py-3 px-4">
+                                <form action="/admin/categories/update" method="POST" class="flex gap-2">
+                                    <input type="hidden" name="category_id" value="{{ c.category_id }}">
+                                    <input type="text" name="name" value="{{ c.name }}" required class="flex-1 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white text-sm">
+                                    <button type="submit" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3 py-1 rounded">Rename</button>
+                                </form>
+                            </td>
+                            <td class="py-3 px-4 text-slate-300">{{ c.listing_count }}</td>
+                            <td class="py-3 px-4">
+                                <form action="/admin/categories/delete" method="POST">
+                                    <input type="hidden" name="category_id" value="{{ c.category_id }}">
+                                    <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-1 rounded">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
+            <h2 class="text-xl font-bold text-emerald-400 mb-4">👥 Registered Users &amp; 1:1 Wallets</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="border-b border-slate-700 text-slate-400">
+                            <th class="py-3 px-4">ID</th>
+                            <th class="py-3 px-4">User (Derived Age)</th>
+                            <th class="py-3 px-4">Role</th>
+                            <th class="py-3 px-4">Available</th>
+                            <th class="py-3 px-4">Locked</th>
+                            <th class="py-3 px-4">Add Balance</th>
+                            <th class="py-3 px-4">Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-700">
+                        {% for u in users %}
+                        <tr>
+                            <td class="py-3 px-4">#{{ u.user_id }}</td>
+                            <td class="py-3 px-4 font-bold">@{{ u.username }} ({{ u.age }} yrs) <span class="block text-xs text-slate-400 font-normal">{{ u.email }}</span></td>
+                            <td class="py-3 px-4 uppercase text-xs font-bold">{{ u.role_name }}</td>
+                            <td class="py-3 px-4 text-emerald-400 font-bold">{{ "%.2f"|format(u.available_balance) }} TL</td>
+                            <td class="py-3 px-4 text-amber-400">{{ "%.2f"|format(u.locked_balance) }} TL</td>
+                            <td class="py-3 px-4">
+                                <form action="/admin/add-balance" method="POST" class="flex space-x-2">
+                                    <input type="hidden" name="target_user_id" value="{{ u.user_id }}">
+                                    <input type="number" name="amount" value="1000" step="100" class="w-24 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white">
+                                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1 rounded">Add</button>
+                                </form>
+                            </td>
+                            <td class="py-3 px-4">
+                                {% if u.role_name != 'admin' %}
+                                <form action="/admin/users/delete" method="POST" onsubmit="return confirm('Delete user @{{ u.username }}?');">
+                                    <input type="hidden" name="target_user_id" value="{{ u.user_id }}">
+                                    <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-1 rounded">Delete</button>
+                                </form>
+                                {% else %}<span class="text-slate-500 text-xs">—</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
+            <h2 class="text-xl font-bold text-amber-400 mb-4">🛡️ Listing Moderation</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="border-b border-slate-700 text-slate-400">
+                            <th class="py-3 px-4">ID</th>
+                            <th class="py-3 px-4">Title</th>
+                            <th class="py-3 px-4">Category</th>
+                            <th class="py-3 px-4">Seller</th>
+                            <th class="py-3 px-4">Price</th>
+                            <th class="py-3 px-4">Status</th>
+                            <th class="py-3 px-4">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-700">
+                        {% for a in auctions %}
+                        <tr>
+                            <td class="py-3 px-4">#{{ a.auction_id }}</td>
+                            <td class="py-3 px-4 font-bold">{{ a.title }}</td>
+                            <td class="py-3 px-4 text-xs text-slate-300">{{ a.category_name }}</td>
+                            <td class="py-3 px-4">@{{ a.seller_name }}</td>
+                            <td class="py-3 px-4 text-emerald-400 font-bold">{{ "%.2f"|format(a.current_price) }} TL</td>
+                            <td class="py-3 px-4">{{ a.status }}</td>
+                            <td class="py-3 px-4">
+                                {% if a.status == 'ACTIVE' %}
+                                <form action="/admin/cancel-auction" method="POST" onsubmit="return confirm('Cancel this listing? The highest bidder escrow lock will be refunded.');">
+                                    <input type="hidden" name="auction_id" value="{{ a.auction_id }}">
+                                    <button type="submit" class="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded">Cancel</button>
+                                </form>
+                                {% else %}<span class="text-slate-500 text-xs">—</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
