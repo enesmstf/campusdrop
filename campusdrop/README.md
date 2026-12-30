@@ -1,43 +1,47 @@
 # CampusDrop
 
-Real-time student-to-student campus auction and Flash Drop (limited stock) platform.
-Built with FastAPI, PostgreSQL (`psycopg2`), and Jinja2 templates styled with locally compiled Tailwind CSS.
+Kampüs içi gerçek zamanlı açık artırma + Flash Drop (sınırlı stok) platformu.
+FastAPI + PostgreSQL + Jinja2/Tailwind (yerel derlenmiş CSS). Raspberry Pi 4 üzerinde çalışacak şekilde tasarlandı.
 
-## 1. Database Setup
+## Canlı Yayın Adresleri
+- **Bulut (7/24 Erişim — Render + Neon):** https://campusdrop-60bt.onrender.com/
+- **Raspberry Pi 4 (Tailscale Funnel):** https://campusdrop.birman-uaru.ts.net *(ev ortamındaki cihaz kapalı olduğunda bulut adresini kullanın)*
+
+## 1. Veritabanı
 ```bash
-sudo -u postgres psql -c "CREATE USER campususer WITH PASSWORD 'change-me';"
+sudo -u postgres psql -c "CREATE USER campususer WITH PASSWORD 'degistir';"
 sudo -u postgres createdb -O campususer campusdrop
-sudo -u postgres createdb -O campususer campusdrop_test   # for pytest and load tests
+sudo -u postgres createdb -O campususer campusdrop_test   # yalnızca testler için
 psql -h localhost -U campususer -d campusdrop -f schema.sql
+psql -h localhost -U campususer -d postgres -c "SHOW timezone;"   # saat dilimini kontrol edin
 ```
-> Do not re-run `drop_all.sql` or `schema.sql` against a live production database.
+> Üretimde `drop_all.sql` ve `schema.sql` dosyalarını TEKRAR çalıştırmayın (veriyi siler / çakışır).
 
-## 2. Application Setup
+## 2. Kurulum
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
+python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env     # fill in your database credentials and SECRET_KEY
+cp .env.example .env     # değerleri düzenleyin
 set -a; source .env; set +a
-ADMIN_PASSWORD='at-least-8-chars' python init_db.py
-ADMIN_PASSWORD='at-least-8-chars' DEMO_PASSWORD='demo1234' python init_db.py --demo
-uvicorn main:app --host 127.0.0.1 --port 8000   # single worker
+ADMIN_PASSWORD='en-az-8-karakter' python init_db.py            # yönetici hesabı
+ADMIN_PASSWORD='...' DEMO_PASSWORD='demo1234' python init_db.py --demo   # (isteğe bağlı) demo veri
+uvicorn main:app --host 127.0.0.1 --port 8000     # TEK süreç
 ```
 
-Open `http://127.0.0.1:8000` in your browser.
-
-## 3. Running Tests
+## 3. Testler
 ```bash
-pytest -v                      # unit and concurrency tests on campusdrop_test
-python load_test.py            # DB-level row locking test (80 concurrent threads)
+pytest -v                      # 24 test, campusdrop_test veritabanında
+python load_test.py            # DB katmanı: kilit açık/kapalı karşılaştırması (80 iş parçacığı)
 python http_load_test.py --base http://127.0.0.1:8000 --users 500 --stock 10
-# Tip: start the server with PBKDF2_ITERATIONS=1000 during HTTP load tests
+# yük testi için sunucuyu PBKDF2_ITERATIONS=1000 ile başlatın
 ```
 
-## 4. Deployment Notes
-- Cloud deployment: Render web service connected to Neon PostgreSQL via `DATABASE_URL`.
-- Self-hosted deployment: copy `campusdrop.service` to `/etc/systemd/system/`, run `sudo systemctl enable --now campusdrop`, and expose `http://127.0.0.1:8000` over HTTPS (e.g. Tailscale Funnel or Cloudflare Tunnel).
+## 4. Yayın (systemd + Cloudflare Tunnel)
+`campusdrop.service` dosyasını `/etc/systemd/system/` altına kopyalayıp `sudo systemctl enable --now campusdrop`.
+Alan adı için Cloudflare adlandırılmış tünel (`cloudflared tunnel`) ile `http://127.0.0.1:8000` adresine yönlendirin.
 
-## Known Limitations
-- The FIFO bid queue is kept in memory, so Uvicorn must run as a single process (`--workers` should not be used).
-- No connection pool, rate limiter, or CSRF token yet (relies on `SameSite=lax` session cookies).
-- Temporary `QUEUED` and `REJECTED` ticket results are stored in memory rather than in the database.
+## Sınırlamalar
+- Teklif kuyruğu bellektedir: tek süreç gerekir, yeniden başlatmada bekleyen teklifler kaybolur.
+- Bağlantı havuzu, hız sınırlama ve CSRF belirteci yok (yalnızca SameSite=lax çerezi).
+- QUEUED/REJECTED sonuçları bellekte tutulur, veritabanında değil.
+- Swagger (`/docs`) CDN erişimi gerektirir.
