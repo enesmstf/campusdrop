@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Profile — CampusDrop</title>
+    <link rel="stylesheet" href="/static/tailwind.css">
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
+    <nav class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex justify-between items-center">
+        <a href="/" class="text-emerald-400 font-bold hover:underline">← Back to Listings</a>
+        <span class="text-sm text-slate-300">Signed in: <b class="text-emerald-400">@{{ current_user.username }}</b></span>
+    </nav>
+
+    <main class="max-w-xl mx-auto p-6 mt-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl">
+            <h1 class="text-2xl font-bold text-emerald-400 mb-2">My Student Profile</h1>
+            <p class="text-xs text-slate-400 mb-5">Role: <b class="uppercase text-white">{{ current_user.role_name }}</b> | Derived Age (from view): <b class="text-white">{{ current_user.age }}</b></p>
+
+            {% if success %}
+            <div class="bg-emerald-500/20 border border-emerald-500 text-emerald-300 text-sm p-3 rounded-lg mb-4">✅ {{ success }}</div>
+            {% endif %}
+            {% if error %}
+            <div class="bg-rose-500/20 border border-rose-500 text-rose-300 text-sm p-3 rounded-lg mb-4">❌ {{ error }}</div>
+            {% endif %}
+
+            <form action="/profile" method="POST" class="space-y-4">
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">Username:</label>
+                    <input type="text" name="username" value="{{ current_user.username }}" required class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white">
+                </div>
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">University Email:</label>
+                    <input type="email" name="email" value="{{ current_user.email }}" required class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white">
+                </div>
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">Birth Year:</label>
+                    <input type="number" name="birth_year" value="{{ current_user.birth_year }}" required class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white">
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition">
+                    Save Changes
+                </button>
+            </form>
+        </div>
+    </main>
+</body>
+</html>

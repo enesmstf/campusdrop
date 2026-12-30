@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Listing — CampusDrop</title>
+    <link rel="stylesheet" href="/static/tailwind.css">
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
+    <nav class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex justify-between items-center">
+        <a href="/auction/{{ auction.auction_id }}" class="text-emerald-400 font-bold hover:underline">← Back to Listing</a>
+        <span class="text-sm text-slate-300">Editing #{{ auction.auction_id }}</span>
+    </nav>
+
+    <main class="max-w-2xl mx-auto p-6 mt-4 space-y-6">
+        {% if success %}
+        <div class="bg-emerald-500/20 border border-emerald-500 text-emerald-300 text-sm p-3 rounded-lg font-bold">✅ {{ success }}</div>
+        {% endif %}
+        {% if error %}
+        <div class="bg-rose-500/20 border border-rose-500 text-rose-300 text-sm p-3 rounded-lg font-bold">❌ {{ error }}</div>
+        {% endif %}
+
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl">
+            <h1 class="text-2xl font-bold text-emerald-400 mb-5">Edit Listing Details</h1>
+            <form action="/auction/{{ auction.auction_id }}/edit" method="POST" class="space-y-4">
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">Category:</label>
+                    <select name="category_id" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white">
+                        {% for c in categories %}
+                        <option value="{{ c.category_id }}" {% if c.category_id == auction.category_id %}selected{% endif %}>{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">Item Title:</label>
+                    <input type="text" name="title" value="{{ auction.title }}" required class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white">
+                </div>
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">Description:</label>
+                    <textarea name="description" rows="3" required class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white">{{ auction.description }}</textarea>
+                </div>
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">Start Price (TL){% if has_bids %} — locked because bids exist{% endif %}:</label>
+                    <input type="number" step="5" name="start_price" value="{{ auction.start_price }}" {% if has_bids %}readonly{% endif %} required class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white font-bold">
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition">
+                    Update Listing
+                </button>
+            </form>
+        </div>
+
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl">
+            <h2 class="text-xl font-bold text-emerald-400 mb-4">Listing Photos (auction_images CRUD)</h2>
+
+            <form action="/auction/{{ auction.auction_id }}/images/add" method="POST" class="flex gap-2 mb-5">
+                <input type="text" name="image_url" placeholder="/static/demo/fpga.svg or https://..." required class="flex-1 bg-slate-900 border border-slate-600 rounded-lg p-2 text-white text-sm">
+                <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg">+ Add Photo</button>
+            </form>
+
+            <div class="space-y-3">
+                {% for img in images %}
+                <div class="flex flex-col sm:flex-row items-center gap-2 bg-slate-900/60 border border-slate-700 p-3 rounded-xl">
+                    <span class="text-xs text-slate-400 font-mono">#{{ img.image_id }}</span>
+                    <form action="/auction/{{ auction.auction_id }}/images/update" method="POST" class="flex flex-1 gap-2 w-full">
+                        <input type="hidden" name="image_id" value="{{ img.image_id }}">
+                        <input type="text" name="image_url" value="{{ img.image_url }}" required class="flex-1 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white text-sm">
+                        <button type="submit" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3 py-1 rounded">Save</button>
+                    </form>
+                    <form action="/auction/{{ auction.auction_id }}/images/delete" method="POST">
+                        <input type="hidden" name="image_id" value="{{ img.image_id }}">
+                        <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-1 rounded">Delete</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </main>
+</body>
+</html>

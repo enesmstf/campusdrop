@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ auction.title }} — CampusDrop</title>
+    <link rel="stylesheet" href="/static/tailwind.css">
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
+    <nav class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex justify-between items-center">
+        <a href="/" class="text-emerald-400 font-bold hover:underline">← Back to Listings</a>
+        {% if current_user %}
+        <a href="/wallet" class="text-sm text-slate-300 hover:text-white">Signed in: <b class="text-emerald-400">@{{ current_user.username }}</b> ({{ "%.2f"|format(current_user.available_balance) }} TL)</a>
+        {% endif %}
+    </nav>
+
+    <main class="max-w-5xl mx-auto p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
+            {% if images %}
+            <div class="mb-4 space-y-2">
+                <img id="mainImg" src="{{ images[0] }}" alt="{{ auction.title }}" class="w-full h-56 object-cover rounded-xl border border-slate-700">
+                {% if images|length > 1 %}
+                <div class="flex gap-2 overflow-x-auto">
+                    {% for img in images %}
+                    <img src="{{ img }}" alt="{{ auction.title }}" onclick="document.getElementById('mainImg').src=this.src" class="w-16 h-12 object-cover rounded-lg cursor-pointer border border-slate-600 hover:border-emerald-400">
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="flex justify-between items-center">
+                <span class="text-xs font-bold uppercase px-3 py-1 rounded-full {% if auction.sale_type == 'FLASH_DROP' %}bg-rose-600{% else %}bg-emerald-600{% endif %}">
+                    {{ auction.category_name }} • {{ auction.sale_type }}
+                </span>
+                {% if current_user %}
+                <form action="/watchlist/toggle/{{ auction.auction_id }}" method="POST">
+                    <button type="submit" class="text-xs bg-slate-900 border border-slate-600 px-3 py-1 rounded-lg hover:border-amber-400">
+                        {% if is_watched %}★ Watching{% else %}☆ Watch{% endif %}
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+                        {% if success %}
+            <div class="bg-emerald-500/20 border border-emerald-500 text-emerald-300 text-sm p-3 rounded-lg mb-4">✅ {{ success }}</div>
+            {% endif %}
+            {% if error %}
+            <div class="bg-rose-500/20 border border-rose-500 text-rose-300 text-sm p-3 rounded-lg mb-4">❌ {{ error }}</div>
+            {% endif %}
+            {% if can_manage %}
+            <div class="flex gap-2 mb-4">
+                <a href="/auction/{{ auction.auction_id }}/edit" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3 py-2 rounded-lg">Edit Listing</a>
+                <form action="/auction/{{ auction.auction_id }}/delete" method="POST" onsubmit="return confirm('Delete this listing permanently?');">
+                    <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-2 rounded-lg">Delete Listing</button>
+                </form>
+            </div>
+            {% endif %}
+            <h1 class="text-2xl font-bold mt-3 mb-1">{{ auction.title }}</h1>
+            <p class="text-xs text-slate-400 mb-3">Seller: @{{ auction.seller_name }}</p>
+            <p class="text-slate-300 text-sm mb-5">{{ auction.description }}</p>
+
+            <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 mb-5 space-y-2.5">
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-400 text-sm">{% if auction.sale_type == 'FLASH_DROP' %}Fixed Price:{% else %}Current Price:{% endif %}</span>
+                    <span id="live-price" class="text-2xl font-extrabold text-emerald-400">{{ "%.2f"|format(auction.current_price) }} TL</span>
+                </div>
+                {% if auction.sale_type == 'FLASH_DROP' %}
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-400 text-sm">Remaining Stock:</span>
+                    <span id="live-stock" class="font-bold text-rose-400">{{ auction.stock_count }} left</span>
+                </div>
+                {% endif %}
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-400 text-sm">Time Left (Anti-Sniping):</span>
+                    <span id="live-timer" data-auction-id="{{ auction.auction_id }}" data-end="{{ auction.end_at.isoformat() }}" class="font-mono font-bold text-amber-400">...</span>
+                </div>
+            </div>
+
+            {% if current_user %}
+            <form id="bidForm" class="space-y-4">
+                <input type="hidden" name="auction_id" value="{{ auction.auction_id }}">
+                {% if auction.sale_type == 'AUCTION' %}
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">Your Bid Amount (TL):</label>
+                    <input type="number" step="10" name="bid_amount" value="{{ (auction.current_price|float + 50)|int }}" required
+                           class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2.5 text-white font-bold">
+                </div>
+                {% else %}
+                <input type="hidden" name="bid_amount" value="{{ auction.current_price }}">
+                {% endif %}
+
+                <button type="submit" class="w-full {% if auction.sale_type == 'FLASH_DROP' %}bg-rose-600 hover:bg-rose-700{% else %}bg-emerald-600 hover:bg-emerald-700{% endif %} text-white font-bold py-3 rounded-xl transition">
+                    {% if auction.sale_type == 'FLASH_DROP' %}⚡ Buy Now (FIFO Queue){% else %}🔨 Place Bid{% endif %}
+                </button>
+            </form>
+            <div id="queueStatus" class="hidden mt-4 p-3 rounded-lg text-sm"></div>
+            {% else %}
+            <div class="bg-slate-900 border border-amber-500/50 rounded-xl p-4 text-center">
+                <p class="text-sm text-slate-300 mb-3">You must be signed in to place a bid or buy.</p>
+                <a href="/login" class="inline-block bg-emerald-600 text-white font-bold px-6 py-2 rounded-lg">Log In</a>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
+            <h2 class="text-lg font-bold mb-4">📜 Recent Bids (Last 10)</h2>
+            <div class="space-y-3">
+                {% for b in bids %}
+                <div class="bg-slate-900 p-3 rounded-lg border border-slate-700 flex justify-between items-center">
+                    <div>
+                        <p class="font-bold text-sm">@{{ b.username }}</p>
+                        <p class="text-xs text-slate-400">{{ b.created_at.strftime('%H:%M:%S') }}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-bold text-emerald-400">{{ "%.2f"|format(b.bid_amount) }} TL</p>
+                        <span class="text-[11px] px-2 py-0.5 rounded font-bold
+                            {% if b.status in ['ACCEPTED', 'WINNER'] %}bg-emerald-500/20 text-emerald-400
+                            {% elif b.status == 'OUTBID' %}bg-amber-500/20 text-amber-400
+                            {% else %}bg-rose-500/20 text-rose-400{% endif %}">
+                            {{ b.status }}
+                        </span>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-slate-400 text-sm">No bids placed yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const timerEl = document.getElementById('live-timer');
+        const auctionId = timerEl.dataset.auctionId;
+        const bidForm = document.getElementById('bidForm');
+
+        if (bidForm) {
+            bidForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target);
+                const statusBox = document.getElementById('queueStatus');
+                statusBox.className = "mt-4 p-3 rounded-lg bg-amber-500/20 border border-amber-500 text-amber-300 text-sm font-medium";
+                statusBox.innerText = "⏳ Sending request to FIFO queue...";
+
+                const res = await fetch('/api/bid', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (data.status === "ERROR") {
+                    statusBox.className = "mt-4 p-3 rounded-lg bg-rose-500/20 border border-rose-500 text-rose-300 text-sm font-medium";
+                    statusBox.innerText = "❌ " + data.message;
+                    return;
+                }
+
+                statusBox.innerText = "⏳ " + data.message;
+                const poll = setInterval(async () => {
+                    const resCheck = await fetch(`/api/bid-result/${data.ticket_id}`);
+                    const resData = await resCheck.json();
+                    if (resData.status === "ACCEPTED") {
+                        clearInterval(poll);
+                        statusBox.className = "mt-4 p-3 rounded-lg bg-emerald-500/20 border border-emerald-500 text-emerald-300 text-sm font-bold";
+                        statusBox.innerText = "✅ " + resData.message;
+                        setTimeout(() => location.reload(), 1200);
+                    } else if (resData.status === "REJECTED") {
+                        clearInterval(poll);
+                        statusBox.className = "mt-4 p-3 rounded-lg bg-rose-500/20 border border-rose-500 text-rose-300 text-sm font-bold";
+                        statusBox.innerText = "❌ REJECTED: " + resData.message;
+                    }
+                }, 250);
+            });
+        }
+
+        setInterval(async () => {
+            const res = await fetch(`/api/status/${auctionId}`);
+            const data = await res.json();
+            document.getElementById('live-price').innerText = data.current_price.toFixed(2) + " TL";
+            timerEl.dataset.end = data.end_at;
+            const stockEl = document.getElementById('live-stock');
+            if (stockEl) stockEl.innerText = data.stock_count + ' left';
+            timerEl.dataset.status = data.status;
+        }, 2000);
+
+        function updateTimer() {
+            const end = new Date(timerEl.dataset.end).getTime();
+            const diff = end - new Date().getTime();
+            if (timerEl.dataset.status && timerEl.dataset.status !== 'ACTIVE') { timerEl.innerText = "CLOSED"; return; }
+            if (diff <= 0) { timerEl.innerText = "EXPIRED"; return; }
+            const h = Math.floor(diff / (1000 * 60 * 60));
+            const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((diff % (1000 * 60)) / 1000);
+            timerEl.innerText = `${String(h).padStart(2,'0')}h:${String(m).padStart(2,'0')}m:${String(s).padStart(2,'0')}s`;
+        }
+        setInterval(updateTimer, 1000);
+        updateTimer();
+    </script>
+</body>
+</html>
